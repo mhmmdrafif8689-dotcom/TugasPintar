@@ -1,1 +1,2 @@
-# TugasPintar
+streamlit
+supabase

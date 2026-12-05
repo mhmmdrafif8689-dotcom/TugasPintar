@@ -31,14 +31,15 @@ if "peran" not in st.session_state:
 if "profil" not in st.session_state:
     st.session_state["profil"] = None
 
-st.title("🎓 TugasPintar")
-st.caption("Satu Platform. Semua Tugas. Lebih Teratur.")
-st.divider()
-
 if not koneksi_berhasil:
+    st.title("🎓 TugasPintar")
     st.error("Koneksi Supabase gagal.")
     st.code(pesan_error)
     st.stop()
+
+st.title("🎓 TugasPintar")
+st.caption("Satu Platform. Semua Tugas. Lebih Teratur.")
+st.divider()
 
 if st.session_state["profil"] is None:
 
@@ -70,16 +71,14 @@ if st.session_state["profil"] is None:
         peran = st.session_state["peran"]
         st.header("Login " + peran)
 
-        if peran == "Admin":
-            st.info("Akun Admin dibuat khusus oleh pemilik platform.")
-
         tab1, tab2 = st.tabs(["Login", "Registrasi"])
 
         with tab1:
-            st.subheader("Masuk ke akun")
             email = st.text_input("Email", key="login_email")
             password = st.text_input(
-                "Kata sandi", type="password", key="login_password"
+                "Kata sandi",
+                type="password",
+                key="login_password"
             )
 
             if st.button("Masuk", use_container_width=True):
@@ -106,22 +105,19 @@ if st.session_state["profil"] is None:
                             )
 
                             if not data.data:
-                                st.error("Profil akun belum ditemukan.")
+                                st.error("Profil akun tidak ditemukan.")
                             else:
                                 profil = data.data[0]
 
                                 if profil["role"] != peran.lower():
-                                    st.error("Akun ini bukan akun " + peran + ".")
+                                    st.error("Jenis akun tidak sesuai.")
                                 else:
                                     st.session_state["profil"] = profil
                                     st.session_state["halaman"] = "Dashboard"
                                     st.rerun()
 
                     except Exception as e:
-                        st.error(
-                            "Login gagal. Periksa email, kata sandi, "
-                            "atau verifikasi email."
-                        )
+                        st.error("Login gagal. Periksa email dan kata sandi.")
                         st.caption(str(e))
 
         with tab2:
@@ -129,6 +125,7 @@ if st.session_state["profil"] is None:
                 st.warning("Registrasi Admin tidak tersedia untuk umum.")
             else:
                 st.subheader("Buat akun baru")
+
                 nama = st.text_input("Nama lengkap", key="daftar_nama")
                 email_daftar = st.text_input("Email", key="daftar_email")
 
@@ -137,7 +134,8 @@ if st.session_state["profil"] is None:
                 if peran == "Mahasiswa":
                     nim = st.text_input("NIM", key="daftar_nim")
                     program = st.text_input(
-                        "Program studi", key="daftar_program"
+                        "Program studi",
+                        key="daftar_program"
                     )
                     kelas = st.text_input("Kelas", key="daftar_kelas")
 
@@ -148,7 +146,8 @@ if st.session_state["profil"] is None:
                     }
                 else:
                     identitas = st.text_input(
-                        "NIDN/NIP (jika ada)", key="daftar_identitas"
+                        "NIDN/NIP (jika ada)",
+                        key="daftar_identitas"
                     )
                     institusi = st.text_input(
                         "Nama universitas/institusi",
@@ -165,6 +164,7 @@ if st.session_state["profil"] is None:
                     type="password",
                     key="daftar_password"
                 )
+
                 konfirmasi = st.text_input(
                     "Konfirmasi kata sandi",
                     type="password",
@@ -175,11 +175,12 @@ if st.session_state["profil"] is None:
                     if not nama.strip() or not email_daftar.strip():
                         st.warning("Nama dan email wajib diisi.")
                     elif peran == "Mahasiswa" and (
-                        not nim.strip() or not program.strip() or not kelas.strip()
+                        not nim.strip() or not program.strip()
+                        or not kelas.strip()
                     ):
                         st.warning("NIM, program studi, dan kelas wajib diisi.")
                     elif peran == "Dosen" and not institusi.strip():
-                        st.warning("Nama universitas/institusi wajib diisi.")
+                        st.warning("Institusi wajib diisi.")
                     elif len(password_daftar) < 8:
                         st.warning("Kata sandi minimal 8 karakter.")
                     elif password_daftar != konfirmasi:
@@ -201,17 +202,15 @@ if st.session_state["profil"] is None:
                             if hasil.user is not None:
                                 st.success("Pendaftaran berhasil dibuat!")
                                 st.info(
-                                    "Periksa email dan klik tautan verifikasi, "
-                                    "kemudian masuk melalui tab Login."
+                                    "Periksa email untuk verifikasi, "
+                                    "kemudian login."
                                 )
                             else:
                                 st.error("Pendaftaran belum berhasil.")
 
                         except Exception as e:
-                            st.error("Pendaftaran gagal. Periksa kembali data.")
+                            st.error("Pendaftaran gagal.")
                             st.caption(str(e))
-
-        st.divider()
 
         if st.button("Kembali ke Beranda"):
             st.session_state["halaman"] = "Beranda"
@@ -219,29 +218,142 @@ if st.session_state["profil"] is None:
 
 else:
     profil = st.session_state["profil"]
+    peran = profil["role"]
 
-    st.header("Selamat Datang, " + profil["full_name"])
-    st.success("Kamu berhasil masuk ke TugasPintar.")
+    if peran == "mahasiswa":
+        menu = [
+            "Beranda",
+            "Mata Kuliah",
+            "Daftar Tugas",
+            "Pengumpulan Tugas",
+            "Riwayat Pengumpulan",
+            "Profil Saya"
+        ]
+    elif peran == "dosen":
+        menu = [
+            "Beranda",
+            "Mata Kuliah",
+            "Kelola Tugas",
+            "Pengumpulan Mahasiswa",
+            "Profil Saya"
+        ]
+    else:
+        menu = [
+            "Beranda",
+            "Manajemen Pengguna",
+            "Manajemen Institusi",
+            "Profil Saya"
+        ]
 
-    st.write("**Nama:**", profil["full_name"])
-    st.write("**Email:**", profil["email"])
-    st.write("**Peran:**", profil["role"].capitalize())
+    st.sidebar.title("🎓 TugasPintar")
+    st.sidebar.write("Halo, " + profil["full_name"])
 
-    if profil["role"] == "mahasiswa":
-        st.write("**NIM:**", profil.get("student_id") or "-")
-        st.write("**Program Studi:**", profil.get("study_program") or "-")
-        st.write("**Kelas:**", profil.get("class_name") or "-")
+    pilihan = st.sidebar.radio(
+        "Menu Navigasi",
+        menu,
+        key="menu_dashboard"
+    )
 
-    elif profil["role"] == "dosen":
-        st.write("**NIDN/NIP:**", profil.get("lecturer_id") or "-")
-        st.write("**Institusi:**", profil.get("institution") or "-")
+    st.sidebar.divider()
 
-    st.divider()
+    if st.sidebar.button("Keluar dari Akun", use_container_width=True):
+        try:
+            supabase.auth.sign_out()
+        except Exception:
+            pass
 
-    if st.button("Keluar dari Akun"):
         st.session_state["profil"] = None
         st.session_state["halaman"] = "Beranda"
         st.rerun()
 
+    if pilihan == "Beranda":
+        st.header("Selamat Datang, " + profil["full_name"])
+        st.write("Selamat datang di Dashboard " + peran.capitalize() + ".")
+
+        st.subheader("Ringkasan Aktivitas")
+
+        if peran == "mahasiswa":
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric("Mata Kuliah", "0")
+            c2.metric("Tugas Aktif", "0")
+            c3.metric("Tugas Dikumpulkan", "0")
+
+            st.info(
+                "Belum ada data mata kuliah atau tugas. "
+                "Data akan tampil setelah fitur kelas dan tugas diaktifkan."
+            )
+
+        else:
+            st.info("Dashboard " + peran.capitalize())
+
+    elif pilihan == "Mata Kuliah":
+        st.header("📚 Mata Kuliah")
+        st.info(
+            "Halaman mata kuliah sudah disiapkan. "
+            "Fitur pengelolaan mata kuliah akan kita hubungkan ke database."
+        )
+
+    elif pilihan == "Daftar Tugas":
+        st.header("📝 Daftar Tugas")
+        st.info(
+            "Daftar tugas akan tampil setelah dosen membuat "
+            "dan membagikan tugas kepada mahasiswa."
+        )
+
+    elif pilihan == "Pengumpulan Tugas":
+        st.header("📤 Pengumpulan Tugas")
+        st.info(
+            "Fitur unggah dokumen akan kita bangun pada tahap berikutnya."
+        )
+
+    elif pilihan == "Riwayat Pengumpulan":
+        st.header("📋 Riwayat Pengumpulan")
+        st.info(
+            "Riwayat pengumpulan akan tampil setelah mahasiswa "
+            "mulai mengirimkan tugas."
+        )
+
+    elif pilihan == "Profil Saya":
+        st.header("👤 Profil Saya")
+
+        st.write("**Nama:**", profil.get("full_name") or "-")
+        st.write("**Email:**", profil.get("email") or "-")
+        st.write("**Peran:**", peran.capitalize())
+
+        if peran == "mahasiswa":
+            st.write("**NIM:**", profil.get("student_id") or "-")
+            st.write(
+                "**Program Studi:**",
+                profil.get("study_program") or "-"
+            )
+            st.write("**Kelas:**", profil.get("class_name") or "-")
+
+        elif peran == "dosen":
+            st.write(
+                "**NIDN/NIP:**",
+                profil.get("lecturer_id") or "-"
+            )
+            st.write(
+                "**Institusi:**",
+                profil.get("institution") or "-"
+            )
+
+    elif pilihan == "Kelola Tugas":
+        st.header("📝 Kelola Tugas")
+        st.info("Fitur pembuatan dan pengelolaan tugas akan dikembangkan.")
+
+    elif pilihan == "Pengumpulan Mahasiswa":
+        st.header("📥 Pengumpulan Mahasiswa")
+        st.info("Fitur pemeriksaan tugas mahasiswa akan dikembangkan.")
+
+    elif pilihan == "Manajemen Pengguna":
+        st.header("👥 Manajemen Pengguna")
+        st.info("Fitur manajemen pengguna akan dikembangkan.")
+
+    elif pilihan == "Manajemen Institusi":
+        st.header("🏛️ Manajemen Institusi")
+        st.info("Fitur manajemen institusi akan dikembangkan.")
+
 st.divider()
-st.caption("TugasPintar © 2026 | Versi 0.5")
+st.caption("TugasPintar © 2026 | Versi 0.6")

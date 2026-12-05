@@ -11,7 +11,7 @@ st.set_page_config(
 def get_supabase():
     return create_client(
         st.secrets["SUPABASE_URL"],
-        st.secrets["SUPABASE_KEY"]
+        st.secrets["SUPABASE_PUBLISHABLE_KEY"]
     )
 
 try:

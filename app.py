@@ -289,10 +289,67 @@ else:
 
     elif pilihan == "Mata Kuliah":
         st.header("📚 Mata Kuliah")
-        st.info(
-            "Halaman mata kuliah sudah disiapkan. "
-            "Fitur pengelolaan mata kuliah akan kita hubungkan ke database."
-        )
+
+        # Form penambahan mata kuliah untuk dosen
+        if peran == "dosen":
+            st.subheader("➕ Tambahkan Mata Kuliah")
+
+            with st.form("form_tambah_kuliah"):
+                nama_kuliah = st.text_input("Nama Mata Kuliah")
+                kode_kuliah = st.text_input("Kode Mata Kuliah")
+                semester = st.text_input("Semester")
+                kelas = st.text_input("Kelas")
+
+                simpan = st.form_submit_button("Simpan Mata Kuliah")
+
+                if simpan:
+                    if not nama_kuliah.strip():
+                        st.warning("Nama mata kuliah wajib diisi.")
+                    else:
+                        try:
+                            supabase.table("courses").insert({
+                                "course_name": nama_kuliah.strip(),
+                                "course_code": kode_kuliah.strip(),
+                                "lecturer_id": profil["id"],
+                                "institution": profil.get("institution"),
+                                "study_program": profil.get("study_program"),
+                                "class_name": kelas.strip(),
+                                "semester": semester.strip()
+                            }).execute()
+
+                            st.success("Mata kuliah berhasil ditambahkan!")
+                            st.rerun()
+
+                        except Exception as e:
+                            st.error("Gagal menambahkan mata kuliah.")
+                            st.caption(str(e))
+
+        # Mengambil dan menampilkan daftar mata kuliah
+        st.subheader("📖 Daftar Mata Kuliah")
+
+        try:
+            hasil_kuliah = (
+                supabase.table("courses")
+                .select("*")
+                .order("created_at", desc=True)
+                .execute()
+            )
+
+            daftar_kuliah = hasil_kuliah.data or []
+
+            if daftar_kuliah:
+                for kuliah in daftar_kuliah:
+                    with st.container(border=True):
+                        st.write("**" + kuliah["course_name"] + "**")
+                        st.write("Kode: " + (kuliah.get("course_code") or "-"))
+                        st.write("Kelas: " + (kuliah.get("class_name") or "-"))
+                        st.write("Semester: " + (kuliah.get("semester") or "-"))
+            else:
+                st.info("Belum ada mata kuliah yang tersedia.")
+
+        except Exception as e:
+            st.error("Gagal memuat daftar mata kuliah.")
+            st.caption(str(e))
 
     elif pilihan == "Daftar Tugas":
         st.header("📝 Daftar Tugas")

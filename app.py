@@ -17,9 +17,10 @@ def get_supabase():
 try:
     supabase = get_supabase()
     koneksi_berhasil = True
-except Exception:
+except Exception as e:
     supabase = None
     koneksi_berhasil = False
+    pesan_error = str(e)
 
 if "halaman" not in st.session_state:
     st.session_state["halaman"] = "Beranda"
@@ -35,10 +36,8 @@ st.caption("Satu Platform. Semua Tugas. Lebih Teratur.")
 st.divider()
 
 if not koneksi_berhasil:
-    st.error(
-        "Koneksi Supabase belum berhasil. "
-        "Periksa pengaturan Secrets di Streamlit."
-    )
+    st.error("Koneksi Supabase gagal.")
+    st.code(pesan_error)
     st.stop()
 
 if st.session_state["profil"] is None:

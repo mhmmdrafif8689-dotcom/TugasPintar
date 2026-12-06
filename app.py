@@ -461,7 +461,72 @@ else:
 
     elif pilihan == "Kelola Tugas":
         st.header("📝 Kelola Tugas")
-        st.info("Fitur pembuatan dan pengelolaan tugas akan dikembangkan.")
+
+        try:
+            hasil = (
+                supabase.table("courses")
+                .select("*")
+                .eq("lecturer_id", profil["id"])
+                .order("created_at", desc=True)
+                .execute()
+            )
+            daftar_kuliah = hasil.data or []
+
+            if not daftar_kuliah:
+                st.info("Tambahkan mata kuliah terlebih dahulu.")
+            else:
+                pilihan_kuliah = st.selectbox(
+                    "Pilih Mata Kuliah",
+                    daftar_kuliah,
+                    format_func=lambda x: x["course_name"]
+                )
+
+                with st.form("form_tambah_tugas"):
+                    judul = st.text_input("Judul Tugas")
+                    deskripsi = st.text_area("Deskripsi Tugas")
+                    tanggal = st.date_input("Tanggal Batas Pengumpulan")
+                    waktu = st.time_input("Jam Batas Pengumpulan")
+                    simpan_tugas = st.form_submit_button("Simpan Tugas")
+
+                    if simpan_tugas:
+                        if not judul.strip():
+                            st.warning("Judul tugas wajib diisi.")
+                        else:
+                            from datetime import datetime
+
+                            batas = datetime.combine(
+                                tanggal, waktu
+                            ).astimezone()
+
+                            supabase.table("assignments").insert({
+                                "course_id": pilihan_kuliah["id"],
+                                "lecturer_id": profil["id"],
+                                "title": judul.strip(),
+                                "description": deskripsi.strip(),
+                                "deadline": batas.isoformat()
+                            }).execute()
+
+                            st.success("Tugas berhasil ditambahkan!")
+                            st.rerun()
+
+                st.subheader("📋 Daftar Tugas")
+                hasil_tugas = (
+                    supabase.table("assignments")
+                    .select("*")
+                    .eq("lecturer_id", profil["id"])
+                    .order("created_at", desc=True)
+                    .execute()
+                )
+
+                for tugas in hasil_tugas.data or []:
+                    with st.container(border=True):
+                        st.write("**" + tugas["title"] + "**")
+                        st.write(tugas.get("description") or "-")
+                        st.write("Batas pengumpulan: " + tugas["deadline"])
+
+        except Exception as e:
+            st.error("Terjadi kesalahan saat mengelola tugas.")
+            st.caption(str(e))
 
     elif pilihan == "Pengumpulan Mahasiswa":
         st.header("📥 Pengumpulan Mahasiswa")

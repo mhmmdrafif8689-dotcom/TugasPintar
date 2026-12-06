@@ -501,6 +501,11 @@ else:
                                 tanggal, waktu
                             ).astimezone()
 
+                            user_login = supabase.auth.get_user().user
+
+                            st.write("ID Profil:", profil["id"])
+                            st.write("ID Akun Login:", str(user_login.id))
+                            st.write("ID Dosen Mata Kuliah:", pilihan_kuliah["lecturer_id"])
                             supabase.table("assignments").insert({
                                 "course_id": pilihan_kuliah["id"],
                                 "lecturer_id": profil["id"],
@@ -512,7 +517,6 @@ else:
 
                             st.success("Tugas berhasil ditambahkan!")
                             st.rerun()
-
 
                 st.subheader("📋 Daftar Tugas")
                 hasil_tugas = (

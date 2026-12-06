@@ -344,6 +344,69 @@ else:
                         st.write("Kode: " + (kuliah.get("course_code") or "-"))
                         st.write("Kelas: " + (kuliah.get("class_name") or "-"))
                         st.write("Semester: " + (kuliah.get("semester") or "-"))
+
+                        # Tombol hapus hanya untuk pemilik mata kuliah
+                        if (
+                            peran == "dosen"
+                            and kuliah.get("lecturer_id") == profil["id"]
+                        ):
+                            id_kuliah = str(kuliah["id"])
+
+                            if st.button(
+                                "🗑️ Hapus Mata Kuliah",
+                                key="hapus_" + id_kuliah
+                            ):
+                                st.session_state[
+                                    "konfirmasi_hapus_" + id_kuliah
+                                ] = True
+
+                            if st.session_state.get(
+                                "konfirmasi_hapus_" + id_kuliah,
+                                False
+                            ):
+                                st.warning(
+                                    "Apakah kamu yakin ingin menghapus "
+                                    + kuliah["course_name"] + "?"
+                                )
+
+                                col1, col2 = st.columns(2)
+
+                                with col1:
+                                    if st.button(
+                                        "Ya, Hapus",
+                                        key="ya_hapus_" + id_kuliah
+                                    ):
+                                        try:
+                                            supabase.table("courses").delete().eq(
+                                                "id", id_kuliah
+                                            ).eq(
+                                                "lecturer_id", profil["id"]
+                                            ).execute()
+
+                                            st.session_state[
+                                                "konfirmasi_hapus_" + id_kuliah
+                                            ] = False
+
+                                            st.success(
+                                                "Mata kuliah berhasil dihapus."
+                                            )
+                                            st.rerun()
+
+                                        except Exception as e:
+                                            st.error(
+                                                "Gagal menghapus mata kuliah."
+                                            )
+                                            st.caption(str(e))
+
+                                with col2:
+                                    if st.button(
+                                        "Batal",
+                                        key="batal_hapus_" + id_kuliah
+                                    ):
+                                        st.session_state[
+                                            "konfirmasi_hapus_" + id_kuliah
+                                        ] = False
+                                        st.rerun()
             else:
                 st.info("Belum ada mata kuliah yang tersedia.")
 

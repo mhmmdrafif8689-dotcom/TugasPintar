@@ -497,22 +497,21 @@ else:
                         else:
                             from datetime import datetime
 
-                            batas = datetime.combine(
+                             batas = datetime.combine(
                                 tanggal, waktu
                             ).astimezone()
 
-                            
-supabase.table("assignments").insert({
-    "course_id": pilihan_kuliah["id"],
-    "lecturer_id": profil["id"],
-    "created_by": profil["id"],
-    "title": judul.strip(),
-    "description": deskripsi.strip(),
-    "deadline": batas.isoformat()
-}).execute()
+                            supabase.table("assignments").insert({
+                                "course_id": pilihan_kuliah["id"],
+                                "lecturer_id": profil["id"],
+                                "created_by": profil["id"],
+                                "title": judul.strip(),
+                                "description": deskripsi.strip(),
+                                "deadline": batas.isoformat()
+                            }).execute()
 
-st.success("Tugas berhasil ditambahkan!")
-st.rerun()
+                            st.success("Tugas berhasil ditambahkan!")
+                            st.rerun()
 
 
                 st.subheader("📋 Daftar Tugas")

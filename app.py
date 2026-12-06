@@ -7,20 +7,23 @@ st.set_page_config(
     layout="wide"
 )
 
-@st.cache_resource
-def get_supabase():
-    return create_client(
-        st.secrets["SUPABASE_URL"],
-        st.secrets["SUPABASE_PUBLISHABLE_KEY"]
-    )
+if "supabase_client" not in st.session_state:
+    try:
+        st.session_state["supabase_client"] = create_client(
+            st.secrets["SUPABASE_URL"],
+            st.secrets["SUPABASE_PUBLISHABLE_KEY"]
+        )
+        st.session_state["koneksi_berhasil"] = True
+    except Exception as e:
+        st.session_state["supabase_client"] = None
+        st.session_state["koneksi_berhasil"] = False
+        st.session_state["pesan_error"] = str(e)
 
-try:
-    supabase = get_supabase()
-    koneksi_berhasil = True
-except Exception as e:
-    supabase = None
-    koneksi_berhasil = False
-    pesan_error = str(e)
+supabase = st.session_state["supabase_client"]
+koneksi_berhasil = st.session_state["koneksi_berhasil"]
+
+if not koneksi_berhasil:
+    pesan_error = st.session_state["pesan_error"]
 
 if "halaman" not in st.session_state:
     st.session_state["halaman"] = "Beranda"

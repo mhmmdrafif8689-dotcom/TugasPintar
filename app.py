@@ -505,6 +505,7 @@ else:
                             st.write("ID Profil:", profil["id"])
                             st.write("ID Akun Login:", str(user_login.id))
                             st.write("ID Dosen Mata Kuliah:", pilihan_kuliah["lecturer_id"])
+                            st.write("ID Mata Kuliah:", pilihan_kuliah["id"])
                             st.write("Token tersedia:", supabase.auth.get_session() is not None) 
                             supabase.table("assignments").insert({
                                 "course_id": pilihan_kuliah["id"],

@@ -522,7 +522,17 @@ else:
                     with st.container(border=True):
                         st.write("**" + tugas["title"] + "**")
                         st.write(tugas.get("description") or "-")
-                        st.write("Batas pengumpulan: " + tugas["deadline"])
+                        from datetime import datetime
+                        from zoneinfo import ZoneInfo
+
+                        deadline_wib = datetime.fromisoformat(
+                            tugas["deadline"].replace("Z", "+00:00")
+                        ).astimezone(ZoneInfo("Asia/Jakarta"))
+
+                        st.write(
+                            "Batas pengumpulan: "
+                            + deadline_wib.strftime("%d-%m-%Y pukul %H:%M WIB")
+                        )
 
         except Exception as e:
             st.error("Terjadi kesalahan saat mengelola tugas.")

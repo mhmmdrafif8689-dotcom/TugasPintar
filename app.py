@@ -502,6 +502,9 @@ else:
                             ).astimezone()
 
                             user_login = supabase.auth.get_user().user
+                            session_login = supabase.auth.get_session()
+
+                            st.write("ID Pengguna dalam Sesi:", str(session_login.user.id) if session_login else "Tidak ada sesi")
                             st.write("ID Profil:", profil["id"])
                             st.write("ID Akun Login:", str(user_login.id))
                             st.write("ID Dosen Mata Kuliah:", pilihan_kuliah["lecturer_id"])

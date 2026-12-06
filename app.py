@@ -509,8 +509,8 @@ else:
                             st.write("Token tersedia:", supabase.auth.get_session() is not None) 
                             supabase.table("assignments").insert({
                                 "course_id": pilihan_kuliah["id"],
-                                "lecturer_id": profil["id"],
-                                "created_by": profil["id"],
+                                "lecturer_id":         str(user_login.id),
+                                "created_by": str(user_login.id),
                                 "title": judul.strip(),
                                 "description": deskripsi.strip(),
                                 "deadline": batas.isoformat()

@@ -1,3 +1,259 @@
+import streamlit as st
+from supabase import create_client
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+# =========================================================
+# TUGASPINTAR - FONDASI UI BARU
+# Versi 1.0 - tahap desain, autentikasi, dan navigasi
+# =========================================================
+
+st.set_page_config(
+    page_title="TugasPintar",
+    page_icon="🎓",
+    layout="wide",
+    initial_sidebar_state="collapsed"
+)
+
+# ---------- DESAIN RESPONSIF ----------
+st.markdown("""
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap');
+
+:root {
+    --navy: #151C2B;
+    --navy2: #202A3D;
+    --lime: #A3F52B;
+    --paper: #F2F3F5;
+    --ink: #182033;
+    --muted: #778094;
+    --line: #E7E9EE;
+}
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
+.stApp { background: var(--paper); }
+.block-container {
+    max-width: 1440px;
+    padding-top: 1.5rem;
+    padding-bottom: 3rem;
+}
+h1, h2, h3 { color: var(--ink); letter-spacing: -0.04em; }
+p, label, .stMarkdown { color: var(--ink); }
+[data-testid="stSidebar"] {
+    background: var(--navy);
+}
+[data-testid="stSidebar"] * { color: #F7F8FA !important; }
+.stButton > button, .stFormSubmitButton > button {
+    border-radius: 14px;
+    min-height: 44px;
+    border: 1px solid transparent;
+    font-weight: 700;
+    background: var(--lime);
+    color: #17200F;
+}
+.stButton > button:hover, .stFormSubmitButton > button:hover {
+    background: #B5FF4D;
+    color: #17200F;
+    border-color: #B5FF4D;
+}
+div[data-testid="stTextInput"] input,
+div[data-testid="stTextArea"] textarea,
+div[data-testid="stSelectbox"] div[data-baseweb="select"] {
+    border-radius: 12px;
+}
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 18px 20px;
+}
+div[data-testid="stMetricLabel"] { color: var(--muted); }
+div[data-testid="stMetricValue"] { color: var(--ink); font-weight: 800; }
+.tp-hero {
+    background: linear-gradient(135deg, #151C2B 0%, #25334B 100%);
+    color: white;
+    padding: 30px;
+    border-radius: 24px;
+    margin-bottom: 22px;
+}
+.tp-hero h1 { color: white; font-size: clamp(1.8rem, 4vw, 2.8rem); }
+.tp-hero p { color: #D5DBE5; margin-bottom: 0; }
+.tp-kicker {
+    color: var(--lime);
+    font-weight: 800;
+    text-transform: uppercase;
+    font-size: .75rem;
+    letter-spacing: .13em;
+}
+.tp-card {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 20px;
+    min-height: 120px;
+    margin-bottom: 12px;
+}
+.tp-card-title { color: var(--muted); font-size: .9rem; }
+.tp-card-value { color: var(--ink); font-size: 1.65rem; font-weight: 800; }
+.tp-pill {
+    display: inline-block;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #EFFFD9;
+    color: #365B0A;
+    font-size: .8rem;
+    font-weight: 700;
+}
+.tp-panel {
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    padding: 22px;
+}
+.tp-muted { color: var(--muted); }
+@media (max-width: 700px) {
+    .block-container { padding: 1rem .8rem 2rem .8rem; }
+    .tp-hero { padding: 22px 18px; border-radius: 19px; }
+    .tp-panel { padding: 16px; border-radius: 18px; }
+    h1 { font-size: 1.8rem !important; }
+    [data-testid="stMetric"] { padding: 13px; }
+}
+</style>
+""", unsafe_allow_html=True)
+
+# ---------- KONEKSI SUPABASE ----------
+@st.cache_resource
+def get_supabase():
+    return create_client(
+        st.secrets["SUPABASE_URL"],
+        st.secrets["SUPABASE_PUBLISHABLE_KEY"]
+    )
+
+try:
+    supabase = get_supabase()
+except Exception as e:
+    st.markdown('<div class="tp-hero"><div class="tp-kicker">Satu Platform. Semua Tugas.</div><h1>🎓 TugasPintar</h1><p>Ruang belajar dan pengumpulan tugas yang lebih teratur.</p></div>', unsafe_allow_html=True)
+    st.error("Koneksi Supabase belum berhasil. Periksa Secrets di Streamlit Cloud.")
+    st.caption(str(e))
+    st.stop()
+
+# ---------- SESSION STATE ----------
+defaults = {
+    "profil": None,
+    "halaman": "Beranda",
+    "peran_daftar": "Mahasiswa",
+    "menu_dashboard": "Beranda"
+}
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
+
+# ---------- KOMPONEN TAMPILAN ----------
+def hero(kicker, title, subtitle):
+    st.markdown(
+        f'<div class="tp-hero"><div class="tp-kicker">{kicker}</div>'
+        f'<h1>{title}</h1><p>{subtitle}</p></div>',
+        unsafe_allow_html=True
+    )
+
+def page_heading(title, subtitle=None):
+    st.subheader(title)
+    if subtitle:
+        st.markdown(f'<p class="tp-muted">{subtitle}</p>', unsafe_allow_html=True)
+
+def load_profile(user_id):
+    result = (
+        supabase.table("profiles")
+        .select("*")
+        .eq("id", str(user_id))
+        .limit(1)
+        .execute()
+    )
+    return result.data[0] if result.data else None
+
+# ---------- HALAMAN PUBLIK ----------
+if st.session_state.profil is None:
+    hero(
+        "Satu Platform. Semua Tugas. Lebih Teratur.",
+        "Atur perkuliahan tanpa kerumitan.",
+        "Kelola mata kuliah, ruang kelas, tugas, dan pengumpulan dalam satu tempat."
+    )
+
+    left, right = st.columns([1.05, 1], gap="large")
+    with left:
+        page_heading("Selamat datang di TugasPintar", "Pilih jenis akun untuk masuk atau membuat akun baru.")
+        peran = st.radio(
+            "Jenis pengguna",
+            ["Mahasiswa", "Dosen", "Admin"],
+            horizontal=True,
+            key="pilih_peran"
+        )
+        tab_login, tab_daftar = st.tabs(["Masuk", "Buat akun"])
+
+        with tab_login:
+            with st.form("form_login"):
+                email = st.text_input("Email", placeholder="nama@email.com")
+                password = st.text_input("Kata sandi", type="password")
+                submit_login = st.form_submit_button("Masuk ke TugasPintar", use_container_width=True)
+            if submit_login:
+                if not email.strip() or not password:
+                    st.warning("Email dan kata sandi wajib diisi.")
+                else:
+                    try:
+                        result = supabase.auth.sign_in_with_password({
+                            "email": email.strip(),
+                            "password": password
+                        })
+                        if not result.user:
+                            st.error("Login belum berhasil.")
+                        else:
+                            profile = load_profile(result.user.id)
+                            if not profile:
+                                st.error("Profil akun tidak ditemukan.")
+                            elif profile.get("role") != peran.lower():
+                                st.error("Jenis akun tidak sesuai dengan pilihan.")
+                            else:
+                                st.session_state.profil = profile
+                                st.session_state.halaman = "Dashboard"
+                                st.session_state.menu_dashboard = "Beranda"
+                                st.rerun()
+                    except Exception as e:
+                        st.error("Login gagal. Periksa email dan kata sandi.")
+                        st.caption(str(e))
+
+        with tab_daftar:
+            if peran == "Admin":
+                st.info("Registrasi Admin tidak tersedia untuk umum.")
+            else:
+                with st.form("form_registrasi"):
+                    nama = st.text_input("Nama lengkap")
+                    email_baru = st.text_input("Email")
+                    if peran == "Mahasiswa":
+                        nim = st.text_input("NIM")
+                        program = st.text_input("Program studi")
+                        kelas = st.text_input("Kelas")
+                        identitas = ""
+                        institusi = ""
+                    else:
+                        identitas = st.text_input("NIDN/NIP (opsional)")
+                        institusi = st.text_input("Nama universitas/institusi")
+                        nim = program = kelas = ""
+                    password_baru = st.text_input("Buat kata sandi", type="password")
+                    ulangi_password = st.text_input("Ulangi kata sandi", type="password")
+                    submit_daftar = st.form_submit_button("Daftar sekarang", use_container_width=True)
+
+                if submit_daftar:
+                    wajib = bool(nama.strip() and email_baru.strip())
+                    if peran == "Mahasiswa":
+                        wajib = wajib and bool(nim.strip() and program.strip() and kelas.strip())
+                    else:
+                        wajib = wajib and bool(institusi.strip())
+                    if not wajib:
+                        st.warning("Lengkapi semua data yang wajib diisi.")
+                    elif len(password_baru) < 8:
+                        st.warning("Kata sandi minimal 8 karakter.")
+                    elif password_baru != ulangi_password:
                         st.error("Konfirmasi kata sandi tidak cocok.")
                     else:
                         try:
